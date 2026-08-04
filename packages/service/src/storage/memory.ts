@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { ObservationHistoryEntry } from "@observatory/types";
-import type { CachedPageRecord, SaveObservationInput, Storage } from "./types.js";
+import type { CachedPageRecord, SaveObservationInput, Storage, StoredObservation } from "./types.js";
 
-interface MemoryObservation extends ObservationHistoryEntry {
+interface MemoryObservation extends ObservationHistoryEntry, StoredObservation {
   topicKey: string;
   evidence: SaveObservationInput["evidence"];
   sources: SaveObservationInput["sources"];
@@ -51,15 +51,35 @@ export class MemoryStorage implements Storage {
     });
   }
 
-  async saveObservation(input: SaveObservationInput): Promise<void> {
+  async saveObservation(input: SaveObservationInput): Promise<string> {
+    const id = randomUUID();
     this.observations.unshift({
+      id,
       topicKey: input.topic.trim().toLowerCase(),
+      topic: input.topic,
+      query: input.query,
       summary: input.summary,
       confidence: input.confidence,
-      observed_at: input.observedAt.toISOString(),
+      cacheHit: input.cacheHit,
+      sourceCount: input.sourceCount,
       evidence: input.evidence,
+      observedAt: input.observedAt,
       sources: input.sources,
+      claims: input.claims,
+      structuredEvidence: input.structuredEvidence,
+      execution: input.execution,
+      context: input.context,
+      observed_at: input.observedAt.toISOString(),
     });
+    return id;
+  }
+
+  async findLatestObservation(topic: string): Promise<StoredObservation | null> {
+    return this.observations.find((entry) => entry.topicKey === topic.trim().toLowerCase()) ?? null;
+  }
+
+  async getObservation(id: string): Promise<StoredObservation | null> {
+    return this.observations.find((entry) => entry.id === id) ?? null;
   }
 
   async recallObservations(topic: string): Promise<ObservationHistoryEntry[]> {

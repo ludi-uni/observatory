@@ -1,59 +1,8 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import type { ObservationHistoryEntry } from "@observatory/types";
-import type { CachedPageRecord, SaveObservationInput, Storage } from "./types.js";
-
-const SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS observations (
-    id UUID PRIMARY KEY,
-    topic TEXT NOT NULL,
-    summary TEXT,
-    confidence REAL,
-    evidence JSONB,
-    query TEXT NOT NULL DEFAULT '',
-    cache_hit BOOLEAN NOT NULL DEFAULT FALSE,
-    source_count INTEGER NOT NULL DEFAULT 0,
-    observed_at TIMESTAMP NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS observation_sources (
-    id UUID PRIMARY KEY,
-    observation_id UUID NOT NULL REFERENCES observations(id),
-    title TEXT,
-    url TEXT NOT NULL,
-    content TEXT,
-    fetched_at TIMESTAMP NOT NULL
-    ,content_hash TEXT
-    ,extractor TEXT
-    ,search_rank INTEGER
-    ,snippet TEXT
-);
-
-CREATE TABLE IF NOT EXISTS fetched_pages (
-    id UUID PRIMARY KEY,
-    url TEXT UNIQUE NOT NULL,
-    title TEXT,
-    content TEXT,
-    content_hash TEXT,
-    fetched_at TIMESTAMP NOT NULL,
-    last_verified_at TIMESTAMP NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS search_queries (
-    id UUID PRIMARY KEY,
-    query TEXT NOT NULL,
-    query_hash TEXT NOT NULL,
-    searched_at TIMESTAMP NOT NULL
-);
-
-ALTER TABLE observations ADD COLUMN IF NOT EXISTS query TEXT NOT NULL DEFAULT '';
-ALTER TABLE observations ADD COLUMN IF NOT EXISTS cache_hit BOOLEAN NOT NULL DEFAULT FALSE;
-ALTER TABLE observations ADD COLUMN IF NOT EXISTS source_count INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE observation_sources ADD COLUMN IF NOT EXISTS content_hash TEXT;
-ALTER TABLE observation_sources ADD COLUMN IF NOT EXISTS extractor TEXT;
-ALTER TABLE observation_sources ADD COLUMN IF NOT EXISTS search_rank INTEGER;
-ALTER TABLE observation_sources ADD COLUMN IF NOT EXISTS snippet TEXT;
-`;
+import type { CachedPageRecord, SaveObservationInput, Storage, StoredObservation } from "./types.js";
+import { runMigrations, serializeJsonb } from "./migrations.js";
 
 export class PostgresStorage implements Storage {
   private readonly pool: pg.Pool;
@@ -63,7 +12,7 @@ export class PostgresStorage implements Storage {
   }
 
   async init(): Promise<void> {
-    await this.pool.query(SCHEMA_SQL);
+    await runMigrations(this.pool);
   }
 
   async close(): Promise<void> {
@@ -121,7 +70,7 @@ export class PostgresStorage implements Storage {
     );
   }
 
-  async saveObservation(input: SaveObservationInput): Promise<void> {
+  async saveObservation(input: SaveObservationInput): Promise<string> {
     const observationId = randomUUID();
     const client = await this.pool.connect();
 
@@ -163,12 +112,78 @@ export class PostgresStorage implements Storage {
       }
 
       await client.query("COMMIT");
+      return observationId;
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
     } finally {
       client.release();
     }
+  }
+
+  async findLatestObservation(topic: string): Promise<StoredObservation | null> {
+    const result = await this.pool.query<{
+      id: string;
+      topic: string;
+      query: string;
+      summary: string | null;
+      confidence: number | null;
+      cache_hit: boolean;
+      source_count: number;
+      evidence: unknown;
+      observed_at: Date;
+    }>(
+      `SELECT id, topic, query, summary, confidence, cache_hit, source_count, evidence, observed_at
+       FROM observations WHERE lower(topic) = lower($1)
+       ORDER BY observed_at DESC, id DESC LIMIT 1`,
+      [topic.trim()],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return {
+      id: row.id,
+      topic: row.topic,
+      query: row.query,
+      summary: row.summary ?? "",
+      confidence: row.confidence ?? 0,
+      cacheHit: row.cache_hit,
+      sourceCount: row.source_count,
+      evidence: (row.evidence as StoredObservation["evidence"]) ?? [],
+      observedAt: row.observed_at,
+      sources: [],
+    };
+  }
+
+  async getObservation(id: string): Promise<StoredObservation | null> {
+    const result = await this.pool.query<{
+      id: string;
+      topic: string;
+      query: string;
+      summary: string | null;
+      confidence: number | null;
+      cache_hit: boolean;
+      source_count: number;
+      evidence: unknown;
+      observed_at: Date;
+    }>(
+      `SELECT id, topic, query, summary, confidence, cache_hit, source_count, evidence, observed_at
+       FROM observations WHERE id = $1`,
+      [id],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return {
+      id: row.id,
+      topic: row.topic,
+      query: row.query,
+      summary: row.summary ?? "",
+      confidence: row.confidence ?? 0,
+      cacheHit: row.cache_hit,
+      sourceCount: row.source_count,
+      evidence: (row.evidence as StoredObservation["evidence"]) ?? [],
+      observedAt: row.observed_at,
+      sources: [],
+    };
   }
 
   async recallObservations(topic: string): Promise<ObservationHistoryEntry[]> {
@@ -193,10 +208,4 @@ export class PostgresStorage implements Storage {
   }
 }
 
-export function serializeJsonb(value: unknown): string {
-  const serialized = JSON.stringify(value);
-  if (serialized === undefined) {
-    throw new TypeError("JSONB value must be JSON-serializable");
-  }
-  return serialized;
-}
+export { serializeJsonb } from "./migrations.js";

@@ -19,7 +19,7 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 5: migration runner and storage model — in progress.
+Task 6: observe engine depth/budget/profile integration — in progress.
 
 ## Commits
 
@@ -28,6 +28,7 @@ Task 5: migration runner and storage model — in progress.
 - Profiles, context policy, fingerprints: pending commit verification.
 - Freshness, source policy, metadata, planner: pending commit verification.
 - Structured claims/evidence and partial execution diagnostics: pending commit verification.
+- Migration runner and storage model: pending commit verification.
 
 ## Verification log
 
@@ -42,6 +43,8 @@ Task 5: migration runner and storage model — in progress.
 - Task 3 focused tests: 8 passed; full Service tests: 28 passed; typecheck/build passed.
 - Task 4 red tests confirmed missing claims and execution modules.
 - Task 4 focused tests: 3 passed; full Service tests: 31 passed; types/service typecheck and builds passed.
+- Task 5 red tests confirmed missing migration runner and MemoryStorage observation IDs.
+- Task 5 focused tests: 5 passed; full Service tests: 34 passed; typecheck/build passed.
 
 ## Known risks
 

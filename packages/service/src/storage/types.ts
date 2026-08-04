@@ -1,4 +1,5 @@
 import type { Evidence, ObservationHistoryEntry } from "@observatory/types";
+import type { ObservationClaim, ObservationContext, ObservationEvidence, ObservationExecution } from "@observatory/types";
 
 export interface CachedPageRecord {
   url: string;
@@ -31,6 +32,27 @@ export interface SaveObservationInput {
   evidence: Evidence[];
   observedAt: Date;
   sources: StoredSource[];
+  claims?: ObservationClaim[];
+  structuredEvidence?: ObservationEvidence[];
+  execution?: ObservationExecution;
+  context?: ObservationContext;
+}
+
+export interface StoredObservation {
+  id: string;
+  topic: string;
+  query: string;
+  summary: string;
+  confidence: number;
+  cacheHit: boolean;
+  sourceCount: number;
+  evidence: Evidence[];
+  observedAt: Date;
+  sources: StoredSource[];
+  claims?: ObservationClaim[];
+  structuredEvidence?: ObservationEvidence[];
+  execution?: ObservationExecution;
+  context?: ObservationContext;
 }
 
 export interface Storage {
@@ -44,6 +66,8 @@ export interface Storage {
     contentHash: string;
     fetchedAt: Date;
   }): Promise<void>;
-  saveObservation(input: SaveObservationInput): Promise<void>;
+  saveObservation(input: SaveObservationInput): Promise<string>;
   recallObservations(topic: string): Promise<ObservationHistoryEntry[]>;
+  findLatestObservation?(topic: string): Promise<StoredObservation | null>;
+  getObservation?(id: string): Promise<StoredObservation | null>;
 }
