@@ -78,6 +78,99 @@ paths:
               schema: { $ref: "#/components/schemas/RecallResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /v1/observe-changes:
+    post:
+      summary: Compare the current observation with a baseline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ObserveChangesRequest" }
+      responses:
+        "200": { description: Claim-level changes }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/ObservationFailed" }
+  /v1/discover:
+    post:
+      summary: Discover topic candidates from seed queries
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DiscoverRequest" }
+      responses:
+        "200": { description: Ranked discovery candidates }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /v1/observations/search:
+    post:
+      summary: Search observation history
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ObservationSearchRequest" }
+      responses:
+        "200": { description: Bounded paginated history results }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /v1/observation-jobs:
+    post:
+      summary: Start an asynchronous observation job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestType, request]
+              properties:
+                requestType:
+                  { type: string, enum: [observe, observe_changes, discover] }
+                request: { type: object, additionalProperties: true }
+      responses:
+        "202": { description: Job accepted }
+  /v1/observation-jobs/{id}:
+    get:
+      summary: Get asynchronous job status
+      parameters:
+        [
+          {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          },
+        ]
+      responses:
+        "200": { description: Job status and completed result }
+        "404": { $ref: "#/components/responses/BadRequest" }
+    delete:
+      summary: Cancel an asynchronous job
+      parameters:
+        [
+          {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          },
+        ]
+      responses:
+        "200": { description: Cancellation requested }
+  /v1/observation-jobs/{id}/result:
+    get:
+      summary: Get a completed job result
+      parameters:
+        [
+          {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          },
+        ]
+      responses:
+        "200": { description: Completed result }
+        "409": { description: Job is not completed }
 components:
   securitySchemes:
     bearerAuth:
@@ -114,6 +207,43 @@ components:
       required: [topic]
       properties:
         topic: { type: string, minLength: 1 }
+        profile: { type: string }
+        intent: { type: string, enum: [answer, discover, verify, monitor] }
+        depth: { type: string, enum: [metadata, shallow, standard, deep] }
+        budget: { type: object, additionalProperties: true }
+        sourcePolicy: { type: object, additionalProperties: true }
+        freshness: { type: object, additionalProperties: true }
+        context: { type: object, additionalProperties: true }
+    ObserveChangesRequest:
+      allOf:
+        - $ref: "#/components/schemas/ObserveRequest"
+        - type: object
+          properties:
+            baselineObservationId: { type: string, format: uuid }
+            baseline: { type: string, enum: [latest] }
+            since: { type: string, format: date-time }
+    DiscoverRequest:
+      type: object
+      required: [seeds]
+      properties:
+        seeds: { type: array, minItems: 1, items: { type: string } }
+        profile: { type: string }
+        maxCandidates: { type: integer, minimum: 1, maximum: 100 }
+        seen: { type: object, additionalProperties: true }
+        context: { type: object, additionalProperties: true }
+    ObservationSearchRequest:
+      type: object
+      properties:
+        query: { type: string }
+        topic: { type: string }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        cursor: { type: string }
+        consumer: { type: string }
+        purpose: { type: string }
+        sourceDomain: { type: string }
+        eventClusterId: { type: string, format: uuid }
     Source:
       type: object
       required: [title, url]

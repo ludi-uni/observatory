@@ -202,7 +202,7 @@ export class ObservationEngine {
           evidenceText: claim.text,
           confidence: summarized.confidence,
         })),
-        1000,
+        this.deps.config.maxEvidenceChars ?? 1000,
         new Set([sourceId]),
       );
     });
@@ -306,7 +306,7 @@ export class ObservationEngine {
         evidenceText: claim.text,
         confidence: summarized.confidence,
       })),
-      1000,
+      this.deps.config.maxEvidenceChars ?? 1000,
       new Set(["source-1"]),
     );
 
@@ -382,7 +382,7 @@ export class ObservationEngine {
   }
 
   async searchObservations(request: ObservationSearchRequest): Promise<ObservationSearchResult> {
-    const limit = Math.min(request.limit ?? 20, 100);
+    const limit = Math.min(request.limit ?? 20, this.deps.config.maxSearchLimit ?? 100);
     if (!this.deps.storage.searchObservations) return { items: [], nextCursor: undefined };
     return this.deps.storage.searchObservations({ ...request, limit });
   }

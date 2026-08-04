@@ -205,6 +205,46 @@ observe(topic)
 
 > 仕様上の Trafilatura は Python 製のため、TypeScript 実装では Mozilla Readability を使用しています。
 
+## 継続観測API
+
+既存の `observe`、`observe_url`、`recall_observation` は後方互換です。追加フィールドとして `schemaVersion`、`claims`、`structuredEvidence`、`freshness`、`execution` が返ります。
+
+```bash
+curl -X POST http://localhost:52033/v1/observe \
+  -H 'Content-Type: application/json' \
+  -d '{"topic":"AIエージェントの最新研究","profile":"default","depth":"standard"}'
+
+curl -X POST http://localhost:52033/v1/discover \
+  -H 'Content-Type: application/json' \
+  -d '{"seeds":["AI agents","AITuber"],"profile":"doll_daily_interest","maxCandidates":10,"context":{"consumer":"doll","agent":"fio","purpose":"daily_topic_generation"}}'
+
+curl -X POST http://localhost:52033/v1/observe-changes \
+  -H 'Content-Type: application/json' \
+  -d '{"topic":"Gemini API pricing","profile":"doll_verify","baseline":"latest"}'
+
+curl -X POST http://localhost:52033/v1/observations/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"Gemini","from":"2026-07-01T00:00:00Z","limit":20}'
+```
+
+`metadata`は検索候補だけ、`shallow`は低コストHTTP取得、`standard`は従来相当、`deep`はPlaywright・複数ソース・詳細Evidenceを許可します。budget超過や一部取得失敗は `execution.status=partial` と診断を返します。
+
+### DOLL統合の推奨フロー
+
+```text
+discover(profile=doll_daily_interest)
+  → DOLL側で関心・安全性・既知情報を判定
+  → observe または observe-changes
+  → DOLL側で意味づけ
+  → 必要な結果だけMemory Coreへ保存
+```
+
+Observatoryは人格、興味、感情、Growth、Memory Core、投稿を扱いません。
+
+### 非同期job
+
+`POST /v1/observation-jobs`へ`requestType`（`observe`、`observe_changes`、`discover`）と`request`を渡し、`GET /v1/observation-jobs/:id`で状態を取得します。完了後は同じGETにresultが含まれ、`/result`でも取得できます。DELETEはbest effort cancelです。
+
 ## セキュリティ
 
 本番公開時は [SECURITY.md](SECURITY.md) を参照してください。`API_KEY` の設定を推奨します。

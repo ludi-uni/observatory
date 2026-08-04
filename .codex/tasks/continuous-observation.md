@@ -19,7 +19,7 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 11: Compose, OCI, security, OpenAPI, and user documentation — in progress.
+Task 12: end-to-end compatibility and final verification — in progress.
 
 ## Commits
 
@@ -34,6 +34,7 @@ Task 11: Compose, OCI, security, OpenAPI, and user documentation — in progress
 - Discovery and advanced observation search: pending commit verification.
 - PostgreSQL asynchronous jobs: pending commit verification.
 - MCP tools and transport compatibility: pending commit verification.
+- Compose, OCI, security, OpenAPI, and user documentation: pending commit verification.
 
 ## Verification log
 
@@ -59,6 +60,8 @@ Task 11: Compose, OCI, security, OpenAPI, and user documentation — in progress
 - Task 9 red tests confirmed missing job lifecycle/store/worker behavior.
 - Task 9 focused tests: 2 passed; app tests: 5 passed; full Service tests: 47 passed; typecheck/build passed.
 - Task 10 MCP and root build passed; initial lint warning was fixed and final lint passed.
+- Task 11 docs/Compose/OpenAPI/security updates completed; Service tests 47 passed, root lint/build passed.
+- Docker compose config returned success with Docker config permission warnings.
 
 ## Known risks
 

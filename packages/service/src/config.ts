@@ -17,6 +17,11 @@ export interface ServiceConfig {
   shallowPlaywrightFallback?: boolean;
   jobWorkerEnabled?: boolean;
   jobPollIntervalMs?: number;
+  jobRetentionHours?: number;
+  staleJobTimeoutSec?: number;
+  maxEvidenceChars?: number;
+  maxSearchLimit?: number;
+  httpFetchEnabled?: boolean;
 }
 
 export function loadConfig(): ServiceConfig {
@@ -43,6 +48,11 @@ export function loadConfig(): ServiceConfig {
   const shallowPlaywrightFallback = process.env.OBSERVATORY_PLAYWRIGHT_FALLBACK === "true";
   const jobWorkerEnabled = process.env.OBSERVATORY_JOB_WORKER_ENABLED !== "false";
   const jobPollIntervalMs = Number(process.env.OBSERVATORY_JOB_POLL_INTERVAL_MS ?? "1000");
+  const jobRetentionHours = Number(process.env.OBSERVATORY_JOB_RETENTION_HOURS ?? "168");
+  const staleJobTimeoutSec = Number(process.env.OBSERVATORY_STALE_JOB_TIMEOUT_SEC ?? "300");
+  const maxEvidenceChars = Number(process.env.OBSERVATORY_MAX_EVIDENCE_CHARS ?? "1000");
+  const maxSearchLimit = Number(process.env.OBSERVATORY_MAX_SEARCH_LIMIT ?? "100");
+  const httpFetchEnabled = process.env.OBSERVATORY_HTTP_FETCH_ENABLED !== "false";
 
   return {
     port,
@@ -63,5 +73,10 @@ export function loadConfig(): ServiceConfig {
     shallowPlaywrightFallback,
     jobWorkerEnabled,
     jobPollIntervalMs,
+    jobRetentionHours,
+    staleJobTimeoutSec,
+    maxEvidenceChars,
+    maxSearchLimit,
+    httpFetchEnabled,
   };
 }

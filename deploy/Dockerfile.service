@@ -6,6 +6,7 @@ WORKDIR /app
 COPY .npmrc package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
 COPY packages/types ./packages/types
 COPY packages/service ./packages/service
+COPY config ./config
 
 RUN pnpm install --frozen-lockfile=false --config.ignore-scripts=true
 RUN pnpm --filter @observatory/types build

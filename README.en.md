@@ -122,6 +122,24 @@ See [docs/architecture.md](./docs/architecture.md) and [docs/openapi.yaml](./doc
 
 The service blocks non-HTTP(S), localhost, private-network, and common metadata URLs, validates redirects, limits response size, and supports API-key authentication, rate limits, concurrency limits, and a configurable User-Agent. DNS rebinding is not completely solved; use an egress firewall and an allowlist in public deployments. Observatory is not intended for high-frequency crawling. See [SECURITY.md](./SECURITY.md).
 
+## Continuous observation
+
+The legacy `observe`, `observe_url`, and `recall_observation` contracts remain valid. New responses add `schemaVersion`, structured claims/evidence, freshness, and execution diagnostics.
+
+```bash
+curl -X POST http://localhost:52033/v1/discover \
+  -H 'Content-Type: application/json' \
+  -d '{"seeds":["AI agents","AITuber"],"profile":"doll_daily_interest","maxCandidates":10,"context":{"consumer":"doll","agent":"fio","purpose":"daily_topic_generation"}'
+
+curl -X POST http://localhost:52033/v1/observe-changes \
+  -H 'Content-Type: application/json' \
+  -d '{"topic":"Gemini API pricing","profile":"doll_verify","baseline":"latest"}'
+```
+
+`metadata` uses search metadata only, `shallow` favors HTTP and Readability, `standard` is the compatibility default, and `deep` permits Playwright, primary-source search, and detailed evidence. Budget and provider failures are returned as partial execution diagnostics where possible.
+
+Recommended DOLL flow: `discover` → DOLL-side interest/safety/known-information decision → `observe` or `observe-changes` → DOLL-side interpretation → selective Memory Core persistence. Observatory does not implement personality, interest, emotion, memory, or posting logic.
+
 ## License
 
 MIT. See [LICENSE](./LICENSE).
