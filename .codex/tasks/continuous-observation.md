@@ -19,17 +19,20 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 1: shared observation contracts — in progress.
+Task 2: configuration, profiles, context safety, and URL/fingerprint utilities — in progress.
 
 ## Commits
 
-- Design and implementation plan: pending commit verification.
+- Design and implementation plan: `21a1ae7`.
+- Shared observation contracts: pending commit verification.
 
 ## Verification log
 
 - Initial repository inspection completed.
 - Design self-review completed.
 - Plan self-review completed; no placeholder markers found.
+- Task 1 red test confirmed missing extended type exports and request fields.
+- Task 1 typecheck/build passed after adding shared contracts.
 
 ## Known risks
 
