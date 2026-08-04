@@ -12,6 +12,8 @@ export interface ServiceConfig {
   rateLimitWindowSec: number;
   rateLimitMax: number;
   maxConcurrentObservations: number;
+  defaultProfile: string;
+  profilesPath: string;
 }
 
 export function loadConfig(): ServiceConfig {
@@ -32,6 +34,9 @@ export function loadConfig(): ServiceConfig {
   const maxConcurrentObservations = Number(
     process.env.OBSERVATORY_MAX_CONCURRENT_OBSERVATIONS ?? "3",
   );
+  const defaultProfile = process.env.OBSERVATORY_DEFAULT_PROFILE ?? "default";
+  const profilesPath =
+    process.env.OBSERVATORY_PROFILES_PATH ?? "config/observation-profiles.json";
 
   return {
     port,
@@ -47,5 +52,7 @@ export function loadConfig(): ServiceConfig {
     rateLimitWindowSec,
     rateLimitMax,
     maxConcurrentObservations,
+    defaultProfile,
+    profilesPath,
   };
 }

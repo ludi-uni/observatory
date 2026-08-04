@@ -19,12 +19,13 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 2: configuration, profiles, context safety, and URL/fingerprint utilities — in progress.
+Task 3: freshness, source policy, metadata, and provider planning — in progress.
 
 ## Commits
 
 - Design and implementation plan: `21a1ae7`.
 - Shared observation contracts: pending commit verification.
+- Profiles, context policy, fingerprints: pending commit verification.
 
 ## Verification log
 
@@ -33,6 +34,8 @@ Task 2: configuration, profiles, context safety, and URL/fingerprint utilities �
 - Plan self-review completed; no placeholder markers found.
 - Task 1 red test confirmed missing extended type exports and request fields.
 - Task 1 typecheck/build passed after adding shared contracts.
+- Task 2 red tests confirmed missing registry, fingerprint, and context policy modules.
+- Task 2 focused tests: 8 passed; full Service tests: 20 passed; typecheck/build passed.
 
 ## Known risks
 
