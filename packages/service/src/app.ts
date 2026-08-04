@@ -5,6 +5,9 @@ import type {
   HealthResponse,
   ObserveRequest,
   ObserveUrlRequest,
+  DiscoverRequest,
+  ObservationSearchRequest,
+  ObserveChangesRequest,
 } from "@observatory/types";
 import type { ServiceConfig } from "./config.js";
 import type { ObservationEngine } from "./engine.js";
@@ -98,6 +101,39 @@ export function createApp(config: ServiceConfig, engine: ObservationEngine): Hon
     try {
       const result = await engine.recallObservation(topic);
       return c.json(result);
+    } catch (error) {
+      return handleObservationError(c, error);
+    }
+  });
+
+  app.post("/v1/discover", async (c) => {
+    const body = await c.req.json<DiscoverRequest>();
+    if (!Array.isArray(body.seeds) || body.seeds.length === 0 || body.seeds.some((seed) => !seed?.trim())) {
+      return serviceError(c, "SEARCH_FAILED", 400);
+    }
+    try {
+      return c.json(await engine.discover(body));
+    } catch (error) {
+      return handleObservationError(c, error);
+    }
+  });
+
+  app.post("/v1/observe-changes", async (c) => {
+    const body = await c.req.json<ObserveChangesRequest>();
+    if (!body.topic?.trim() || (!body.baselineObservationId && body.baseline !== "latest")) {
+      return serviceError(c, "BASELINE_NOT_FOUND", 400);
+    }
+    try {
+      return c.json(await engine.observeChanges(body));
+    } catch (error) {
+      return handleObservationError(c, error);
+    }
+  });
+
+  app.post("/v1/observations/search", async (c) => {
+    const body = await c.req.json<ObservationSearchRequest>();
+    try {
+      return c.json(await engine.searchObservations(body));
     } catch (error) {
       return handleObservationError(c, error);
     }

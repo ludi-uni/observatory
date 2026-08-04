@@ -1,5 +1,5 @@
 import type { Evidence, ObservationHistoryEntry } from "@observatory/types";
-import type { ObservationClaim, ObservationContext, ObservationEvidence, ObservationExecution } from "@observatory/types";
+import type { ObservationClaim, ObservationContext, ObservationEvidence, ObservationExecution, ObservationSearchRequest, ObservationSearchResult } from "@observatory/types";
 
 export interface CachedPageRecord {
   url: string;
@@ -70,4 +70,5 @@ export interface Storage {
   recallObservations(topic: string): Promise<ObservationHistoryEntry[]>;
   findLatestObservation?(topic: string): Promise<StoredObservation | null>;
   getObservation?(id: string): Promise<StoredObservation | null>;
+  searchObservations?(request: ObservationSearchRequest): Promise<ObservationSearchResult>;
 }

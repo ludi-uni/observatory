@@ -19,7 +19,7 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 8: discovery and advanced observation search — in progress.
+Task 9: PostgreSQL asynchronous jobs — in progress.
 
 ## Commits
 
@@ -31,6 +31,7 @@ Task 8: discovery and advanced observation search — in progress.
 - Migration runner and storage model: pending commit verification.
 - Observe engine depth/budget/profile integration: pending commit verification.
 - Consensus, changes, novelty, and event clustering: pending commit verification.
+- Discovery and advanced observation search: pending commit verification.
 
 ## Verification log
 
@@ -51,6 +52,8 @@ Task 8: discovery and advanced observation search — in progress.
 - Task 6 app tests: 3 passed; full Service tests: 35 passed; typecheck/build passed.
 - Task 7 red tests confirmed missing change, novelty, clustering, and consensus modules.
 - Task 7 focused tests: 5 passed; app tests: 4 passed; full Service tests: 41 passed; typecheck passed.
+- Task 8 red tests confirmed missing discovery ranking/service and search storage boundary.
+- Task 8 focused tests: 3 passed; full Service tests: 44 passed; types/service typecheck passed.
 
 ## Known risks
 

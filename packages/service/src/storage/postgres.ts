@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import type { ObservationHistoryEntry } from "@observatory/types";
+import type { ObservationHistoryEntry, ObservationSearchRequest, ObservationSearchResult } from "@observatory/types";
 import type { CachedPageRecord, SaveObservationInput, Storage, StoredObservation } from "./types.js";
 import { runMigrations, serializeJsonb } from "./migrations.js";
 
@@ -203,6 +203,63 @@ export class PostgresStorage implements Storage {
       context: (row.context as StoredObservation["context"]) ?? undefined,
       observedAt: row.observed_at,
       sources: [],
+    };
+  }
+
+  async searchObservations(request: ObservationSearchRequest): Promise<ObservationSearchResult> {
+    const limit = Math.min(Math.max(request.limit ?? 20, 1), 100);
+    const offset = request.cursor ? Number.parseInt(request.cursor, 10) || 0 : 0;
+    const values: unknown[] = [];
+    const conditions: string[] = [];
+    const add = (value: unknown): string => {
+      values.push(value);
+      return `$${values.length}`;
+    };
+    if (request.query) conditions.push(`to_tsvector('simple', coalesce(o.topic, '') || ' ' || coalesce(o.summary, '')) @@ plainto_tsquery('simple', ${add(request.query)})`);
+    if (request.topic) conditions.push(`lower(o.topic) = lower(${add(request.topic)})`);
+    if (request.from) conditions.push(`o.observed_at >= ${add(request.from)}::timestamptz`);
+    if (request.to) conditions.push(`o.observed_at <= ${add(request.to)}::timestamptz`);
+    if (request.minConfidence !== undefined) conditions.push(`o.confidence >= ${add(request.minConfidence)}`);
+    if (request.consumer) conditions.push(`o.context->>'consumer' = ${add(request.consumer)}`);
+    if (request.agent) conditions.push(`o.context->>'agent' = ${add(request.agent)}`);
+    if (request.purpose) conditions.push(`o.context->>'purpose' = ${add(request.purpose)}`);
+    if (request.tags?.length) conditions.push(`o.context->'tags' @> ${add(JSON.stringify(request.tags))}::jsonb`);
+    if (request.status) conditions.push(`o.execution->>'status' = ${add(request.status)}`);
+    if (request.sourceDomain) {
+      conditions.push(`EXISTS (SELECT 1 FROM observation_sources os WHERE os.observation_id = o.id AND lower(os.url) LIKE ${add(`%${request.sourceDomain.toLowerCase()}%`)})`);
+    }
+    if (request.eventClusterId) {
+      conditions.push(`EXISTS (SELECT 1 FROM event_cluster_members ecm WHERE ecm.observation_id = o.id AND ecm.event_cluster_id = ${add(request.eventClusterId)}::uuid)`);
+    }
+    values.push(limit + 1, offset);
+    const result = await this.pool.query<{
+      id: string;
+      topic: string;
+      summary: string | null;
+      confidence: number | null;
+      observed_at: Date;
+      source_count: number;
+      execution: { status?: "complete" | "partial" | "failed" } | null;
+      context: StoredObservation["context"];
+    }>(
+      `SELECT o.id, o.topic, o.summary, o.confidence, o.observed_at, o.source_count, o.execution, o.context
+       FROM observations o ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
+       ORDER BY o.observed_at DESC, o.id DESC LIMIT $${values.length - 1} OFFSET $${values.length}`,
+      values,
+    );
+    const hasNext = result.rows.length > limit;
+    return {
+      items: result.rows.slice(0, limit).map((row) => ({
+        observationId: row.id,
+        topic: row.topic,
+        summary: row.summary ?? "",
+        confidence: row.confidence ?? 0,
+        observedAt: row.observed_at.toISOString(),
+        sourceCount: row.source_count,
+        status: row.execution?.status,
+        context: row.context ?? undefined,
+      })),
+      nextCursor: hasNext ? String(offset + limit) : undefined,
     };
   }
 

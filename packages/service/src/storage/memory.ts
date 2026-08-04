@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { ObservationHistoryEntry } from "@observatory/types";
+import type { ObservationHistoryEntry, ObservationSearchRequest, ObservationSearchResult } from "@observatory/types";
 import type { CachedPageRecord, SaveObservationInput, Storage, StoredObservation } from "./types.js";
 
 interface MemoryObservation extends ObservationHistoryEntry, StoredObservation {
@@ -80,6 +80,38 @@ export class MemoryStorage implements Storage {
 
   async getObservation(id: string): Promise<StoredObservation | null> {
     return this.observations.find((entry) => entry.id === id) ?? null;
+  }
+
+  async searchObservations(request: ObservationSearchRequest): Promise<ObservationSearchResult> {
+    const limit = Math.min(Math.max(request.limit ?? 20, 1), 100);
+    const offset = request.cursor ? Number.parseInt(request.cursor, 10) || 0 : 0;
+    const from = request.from ? new Date(request.from).getTime() : undefined;
+    const to = request.to ? new Date(request.to).getTime() : undefined;
+    const filtered = this.observations.filter((entry) => {
+      const haystack = `${entry.topic} ${entry.summary}`.toLowerCase();
+      if (request.query && !haystack.includes(request.query.toLowerCase())) return false;
+      if (request.topic && entry.topic.toLowerCase() !== request.topic.toLowerCase()) return false;
+      if (request.consumer && entry.context?.consumer !== request.consumer) return false;
+      if (request.agent && entry.context?.agent !== request.agent) return false;
+      if (request.purpose && entry.context?.purpose !== request.purpose) return false;
+      if (request.tags && !request.tags.every((tag) => entry.context?.tags?.includes(tag))) return false;
+      if (request.minConfidence !== undefined && entry.confidence < request.minConfidence) return false;
+      if (request.status && entry.execution?.status !== request.status) return false;
+      if (from !== undefined && entry.observedAt.getTime() < from) return false;
+      if (to !== undefined && entry.observedAt.getTime() > to) return false;
+      return true;
+    });
+    const items = filtered.slice(offset, offset + limit).map((entry) => ({
+      observationId: entry.id,
+      topic: entry.topic,
+      summary: entry.summary,
+      confidence: entry.confidence,
+      observedAt: entry.observedAt.toISOString(),
+      sourceCount: entry.sourceCount,
+      status: entry.execution?.status,
+      context: entry.context,
+    }));
+    return { items, nextCursor: offset + limit < filtered.length ? String(offset + limit) : undefined };
   }
 
   async recallObservations(topic: string): Promise<ObservationHistoryEntry[]> {

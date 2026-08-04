@@ -3,6 +3,10 @@ import type {
   ObserveResponse,
   ObserveChangesRequest,
   ObservationChangesResult,
+  DiscoverRequest,
+  DiscoverResult,
+  ObservationSearchRequest,
+  ObservationSearchResult,
   ObserveUrlRequest,
   ObserveUrlResponse,
   RecallObservationResponse,
@@ -18,6 +22,7 @@ import { compareClaims } from "./observation/changes.js";
 import { filterSourceCandidate } from "./observation/source-policy.js";
 import { assertSafeObservationContext } from "./security/context-policy.js";
 import { ProfileRegistry, mergeObservationOptions } from "./profile/registry.js";
+import { discoverFromSearchResults } from "./discovery/service.js";
 import type { FetchProvider } from "./providers/fetch/types.js";
 import type { SearchProvider } from "./providers/search/types.js";
 import { assertFetchableUrl } from "./security/url-policy.js";
@@ -356,6 +361,32 @@ export class ObservationEngine {
     };
   }
 
+  async discover(request: DiscoverRequest): Promise<DiscoverResult> {
+    if (!this.deps.searchProvider || request.seeds.length === 0) {
+      throw new ObservationError("SEARCH_FAILED");
+    }
+    assertSafeObservationContext(request.context);
+    const tracker = new ExecutionTracker();
+    const results = [] as Array<{ seed: string; title: string; url: string; snippet?: string }>;
+    for (const seed of request.seeds.slice(0, 20)) {
+      const found = await this.deps.searchProvider.search(seed, Math.min(request.maxCandidates ?? 10, 20));
+      tracker.recordSearch(trackerSearchCount(tracker) + found.length);
+      results.push(...found.map((item) => ({ ...item, seed })));
+    }
+    const observedAt = new Date();
+    return {
+      candidates: discoverFromSearchResults(results, request.seen, Math.min(request.maxCandidates ?? 10, 100)),
+      observedAt: observedAt.toISOString(),
+      execution: tracker.complete(observedAt),
+    };
+  }
+
+  async searchObservations(request: ObservationSearchRequest): Promise<ObservationSearchResult> {
+    const limit = Math.min(request.limit ?? 20, 100);
+    if (!this.deps.storage.searchObservations) return { items: [], nextCursor: undefined };
+    return this.deps.storage.searchObservations({ ...request, limit });
+  }
+
   async close(): Promise<void> {
     await this.deps.fetchProvider.close();
     await this.deps.storage.close();
@@ -406,4 +437,8 @@ export class ObservationEngine {
       cacheHit: false,
     };
   }
+}
+
+function trackerSearchCount(tracker: ExecutionTracker): number {
+  return tracker.complete(new Date()).searchResultCount;
 }

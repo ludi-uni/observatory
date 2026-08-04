@@ -336,6 +336,22 @@ export interface ObservationSearchRequest {
   cursor?: string;
 }
 
+export interface ObservationSearchItem {
+  observationId: string;
+  topic: string;
+  summary: string;
+  confidence: number;
+  observedAt: string;
+  sourceCount: number;
+  status?: "complete" | "partial" | "failed";
+  context?: ObservationContext;
+}
+
+export interface ObservationSearchResult {
+  items: ObservationSearchItem[];
+  nextCursor?: string;
+}
+
 export type ObservationJobStatus = "queued" | "running" | "completed" | "failed" | "cancelled";
 
 export interface ObservationJob {
