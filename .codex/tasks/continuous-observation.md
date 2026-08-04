@@ -19,7 +19,7 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 9: PostgreSQL asynchronous jobs — in progress.
+Task 10: MCP tools and transport compatibility — in progress.
 
 ## Commits
 
@@ -32,6 +32,7 @@ Task 9: PostgreSQL asynchronous jobs — in progress.
 - Observe engine depth/budget/profile integration: pending commit verification.
 - Consensus, changes, novelty, and event clustering: pending commit verification.
 - Discovery and advanced observation search: pending commit verification.
+- PostgreSQL asynchronous jobs: pending commit verification.
 
 ## Verification log
 
@@ -54,6 +55,8 @@ Task 9: PostgreSQL asynchronous jobs — in progress.
 - Task 7 focused tests: 5 passed; app tests: 4 passed; full Service tests: 41 passed; typecheck passed.
 - Task 8 red tests confirmed missing discovery ranking/service and search storage boundary.
 - Task 8 focused tests: 3 passed; full Service tests: 44 passed; types/service typecheck passed.
+- Task 9 red tests confirmed missing job lifecycle/store/worker behavior.
+- Task 9 focused tests: 2 passed; app tests: 5 passed; full Service tests: 47 passed; typecheck/build passed.
 
 ## Known risks
 

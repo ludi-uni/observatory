@@ -3,13 +3,22 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { createObservationEngine } from "./bootstrap.js";
 import { loadConfig } from "./config.js";
+import { MemoryJobStore, ObservationJobService, PostgresJobStore } from "./jobs/store.js";
 
 const config = loadConfig();
 const engine = await createObservationEngine(config);
-const app = createApp(config, engine);
+const jobStore = config.databaseUrl ? new PostgresJobStore(config.databaseUrl) : new MemoryJobStore();
+if ("init" in jobStore && typeof jobStore.init === "function") await jobStore.init();
+const jobService = new ObservationJobService(engine, jobStore);
+const app = createApp(config, engine, jobService);
+const workerTimer = config.jobWorkerEnabled
+  ? setInterval(() => void jobService.runPending(), config.jobPollIntervalMs ?? 1000)
+  : undefined;
 
 const shutdown = async () => {
   await engine.close();
+  if (workerTimer) clearInterval(workerTimer);
+  if ("close" in jobStore && typeof jobStore.close === "function") await jobStore.close();
   process.exit(0);
 };
 

@@ -14,8 +14,13 @@ import type { ObservationEngine } from "./engine.js";
 import { ObservationError } from "./errors.js";
 import { assertFetchableUrl } from "./security/url-policy.js";
 import { FixedWindowRateLimiter, ObservationConcurrencyLimiter } from "./security/rate-limit.js";
+import type { ObservationJobService, JobRequestType } from "./jobs/store.js";
 
-export function createApp(config: ServiceConfig, engine: ObservationEngine): Hono {
+export function createApp(
+  config: ServiceConfig,
+  engine: ObservationEngine,
+  jobService?: ObservationJobService,
+): Hono {
   const app = new Hono();
 
   if (config.apiKey) {
@@ -139,6 +144,42 @@ export function createApp(config: ServiceConfig, engine: ObservationEngine): Hon
     }
   });
 
+  app.post("/v1/observation-jobs", async (c) => {
+    if (!jobService) return serviceError(c, "JOB_NOT_FOUND", 503);
+    const body = await c.req.json<{ requestType?: JobRequestType; request?: unknown }>();
+    if (!body.requestType || !body.request || !["observe", "observe_changes", "discover"].includes(body.requestType)) {
+      return serviceError(c, "SEARCH_FAILED", 400);
+    }
+    try {
+      const job = await jobService.start(body.requestType, body.request as never);
+      return c.json(publicJob(job), 202);
+    } catch (error) {
+      return handleObservationError(c, error);
+    }
+  });
+
+  app.get("/v1/observation-jobs/:id", async (c) => {
+    if (!jobService) return serviceError(c, "JOB_NOT_FOUND", 503);
+    const job = await jobService.get(c.req.param("id"));
+    if (!job) return serviceError(c, "JOB_NOT_FOUND", 404);
+    return c.json(publicJob(job));
+  });
+
+  app.get("/v1/observation-jobs/:id/result", async (c) => {
+    if (!jobService) return serviceError(c, "JOB_NOT_FOUND", 503);
+    const job = await jobService.get(c.req.param("id"));
+    if (!job) return serviceError(c, "JOB_NOT_FOUND", 404);
+    if (job.status !== "completed") return c.json(publicJob(job), 409);
+    return c.json({ job: publicJob(job), result: job.result });
+  });
+
+  app.delete("/v1/observation-jobs/:id", async (c) => {
+    if (!jobService) return serviceError(c, "JOB_NOT_FOUND", 503);
+    const cancelled = await jobService.cancel(c.req.param("id"));
+    if (!cancelled) return serviceError(c, "JOB_NOT_FOUND", 404);
+    return c.json({ status: "cancelled", id: c.req.param("id") });
+  });
+
   return app;
 }
 
@@ -155,10 +196,24 @@ function handleObservationError(
   error: unknown,
 ) {
   if (error instanceof ObservationError) {
-    const status = error.code === "TIMEOUT" ? 504 : 502;
+    const status = error.code === "TIMEOUT" ? 504 : error.code === "BASELINE_NOT_FOUND" || error.code === "JOB_NOT_FOUND" ? 404 : error.code.includes("PROFILE") || error.code === "INVALID_CONTEXT" ? 400 : 502;
     return serviceError(c, error.code, status);
   }
 
   console.error("Unhandled observation error:", error);
   return serviceError(c, "EXTRACTION_FAILED", 500);
+}
+
+function publicJob(job: { id: string; status: string; requestType: string; createdAt: string; startedAt?: string; completedAt?: string; progress?: unknown; error?: unknown; result?: unknown }) {
+  return {
+    id: job.id,
+    status: job.status,
+    requestType: job.requestType,
+    createdAt: job.createdAt,
+    startedAt: job.startedAt,
+    completedAt: job.completedAt,
+    progress: job.progress,
+    error: job.error,
+    ...(job.status === "completed" ? { result: job.result } : {}),
+  };
 }

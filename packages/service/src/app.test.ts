@@ -7,6 +7,7 @@ import { RuleBasedSummarizer } from "./summarizer/rule-based.js";
 import { MemoryStorage } from "./storage/memory.js";
 import type { FetchProvider, FetchedPage } from "./providers/fetch/types.js";
 import type { SearchProvider, SearchResult } from "./providers/search/types.js";
+import { MemoryJobStore, ObservationJobService } from "./jobs/store.js";
 
 class StubSearch implements SearchProvider {
   async search(): Promise<SearchResult[]> {
@@ -165,6 +166,36 @@ describe("Observation API", () => {
     await expect(engine.observeChanges({ topic: "changes", baselineObservationId: "missing" })).rejects.toThrow(
       "BASELINE_NOT_FOUND",
     );
+    await engine.close();
+  });
+
+  it("exposes asynchronous job create, status, result, and cancel", async () => {
+    const storage = new MemoryStorage();
+    await storage.init();
+    const engine = new ObservationEngine({
+      config,
+      storage,
+      searchProvider: new StubSearch(),
+      fetchProvider: new StubFetch(),
+      extractor: new ReadabilityExtractor(),
+      summarizer: new RuleBasedSummarizer(),
+    });
+    const jobService = new ObservationJobService(engine, new MemoryJobStore());
+    const app = createApp(config, engine, jobService);
+    const created = await app.request("/v1/observation-jobs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestType: "observe", request: { topic: "job topic" } }),
+    });
+    expect(created.status).toBe(202);
+    const job = await created.json();
+    await jobService.runPending();
+    const result = await app.request(`/v1/observation-jobs/${job.id}/result`);
+    expect(result.status).toBe(200);
+    expect((await result.json()).result.summary).toContain("job topic");
+    const queued = await jobService.start("discover", { seeds: ["AI"] });
+    const cancelled = await app.request(`/v1/observation-jobs/${queued.id}`, { method: "DELETE" });
+    expect(cancelled.status).toBe(200);
     await engine.close();
   });
 });

@@ -15,6 +15,8 @@ export interface ServiceConfig {
   defaultProfile: string;
   profilesPath: string;
   shallowPlaywrightFallback?: boolean;
+  jobWorkerEnabled?: boolean;
+  jobPollIntervalMs?: number;
 }
 
 export function loadConfig(): ServiceConfig {
@@ -39,6 +41,8 @@ export function loadConfig(): ServiceConfig {
   const profilesPath =
     process.env.OBSERVATORY_PROFILES_PATH ?? "config/observation-profiles.json";
   const shallowPlaywrightFallback = process.env.OBSERVATORY_PLAYWRIGHT_FALLBACK === "true";
+  const jobWorkerEnabled = process.env.OBSERVATORY_JOB_WORKER_ENABLED !== "false";
+  const jobPollIntervalMs = Number(process.env.OBSERVATORY_JOB_POLL_INTERVAL_MS ?? "1000");
 
   return {
     port,
@@ -57,5 +61,7 @@ export function loadConfig(): ServiceConfig {
     defaultProfile,
     profilesPath,
     shallowPlaywrightFallback,
+    jobWorkerEnabled,
+    jobPollIntervalMs,
   };
 }
