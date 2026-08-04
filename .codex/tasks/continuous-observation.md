@@ -19,7 +19,7 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 4: structured claims/evidence and partial execution diagnostics — in progress.
+Task 5: migration runner and storage model — in progress.
 
 ## Commits
 
@@ -27,6 +27,7 @@ Task 4: structured claims/evidence and partial execution diagnostics — in prog
 - Shared observation contracts: pending commit verification.
 - Profiles, context policy, fingerprints: pending commit verification.
 - Freshness, source policy, metadata, planner: pending commit verification.
+- Structured claims/evidence and partial execution diagnostics: pending commit verification.
 
 ## Verification log
 
@@ -39,6 +40,8 @@ Task 4: structured claims/evidence and partial execution diagnostics — in prog
 - Task 2 focused tests: 8 passed; full Service tests: 20 passed; typecheck/build passed.
 - Task 3 red tests confirmed missing source-policy, freshness, metadata, and planner modules.
 - Task 3 focused tests: 8 passed; full Service tests: 28 passed; typecheck/build passed.
+- Task 4 red tests confirmed missing claims and execution modules.
+- Task 4 focused tests: 3 passed; full Service tests: 31 passed; types/service typecheck and builds passed.
 
 ## Known risks
 

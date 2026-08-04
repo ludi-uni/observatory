@@ -361,6 +361,17 @@ export interface ObserveUrlResponse {
   cache_hit: boolean;
   source_count: number;
   source: Source;
+  schemaVersion?: string;
+  observationId?: string;
+  claims?: ObservationClaim[];
+  structuredSources?: ObservationSource[];
+  structuredEvidence?: ObservationEvidence[];
+  freshness?: FreshnessResult;
+  execution?: ObservationExecution;
+  novelty?: NoveltyResult;
+  consensus?: ConsensusResult;
+  eventClusterId?: string;
+  context?: ObservationContext;
 }
 
 export interface RecallObservationRequest {

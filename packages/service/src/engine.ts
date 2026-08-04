@@ -8,6 +8,9 @@ import type {
 import type { ServiceConfig } from "./config.js";
 import type { ContentExtractor } from "./extractor/types.js";
 import { ObservationError } from "./errors.js";
+import { extractClaims, linkEvidence } from "./observation/claims.js";
+import { ExecutionTracker } from "./observation/execution.js";
+import { evaluateFreshness } from "./observation/freshness.js";
 import type { FetchProvider } from "./providers/fetch/types.js";
 import type { SearchProvider } from "./providers/search/types.js";
 import { assertFetchableUrl } from "./security/url-policy.js";
@@ -42,10 +45,12 @@ export class ObservationEngine {
       throw new ObservationError("SEARCH_FAILED");
     }
 
+    const tracker = new ExecutionTracker();
     const searchResults = await this.deps.searchProvider.search(
       topic,
       this.deps.config.searchResultLimit,
     );
+    tracker.recordSearch(searchResults.length);
 
     const articles: StoredSource[] = [];
     const attemptedCount = searchResults.length;
@@ -53,6 +58,7 @@ export class ObservationEngine {
     await runWithConcurrency(searchResults, this.deps.config.fetchConcurrency, async (result) => {
       try {
         assertFetchableUrl(result.url);
+        tracker.recordFetchAttempt();
         const article = await this.fetchAndExtract(result.url, result.title);
         if (!article) {
           return;
@@ -70,6 +76,13 @@ export class ObservationEngine {
         });
       } catch (error) {
         console.error(`Source fetch failed for ${result.url}:`, error);
+        tracker.addDiagnostic({
+          stage: "fetch",
+          code: error instanceof ObservationError ? error.code : "FETCH_FAILED",
+          message: "source fetch failed",
+          sourceUrl: result.url,
+          retryable: error instanceof ObservationError && error.code === "TIMEOUT",
+        });
       }
     });
 
@@ -88,6 +101,37 @@ export class ObservationEngine {
     );
 
     const observedAt = new Date();
+    const structuredSources = articles.map((article, index) => ({
+      id: `source-${index + 1}`,
+      title: article.title,
+      url: article.url,
+      domain: new URL(article.url).hostname,
+      sourceType: "unknown" as const,
+      retrievedAt: article.fetchedAt.toISOString(),
+      contentHash: article.contentHash,
+      fetchStatus: "success" as const,
+    }));
+    const claims = articles.flatMap((article, index) =>
+      extractClaims([{ id: `source-${index + 1}`, title: article.title, url: article.url, content: article.content }]),
+    );
+    const structuredEvidence = articles.flatMap((_, index) => {
+      const sourceId = `source-${index + 1}`;
+      const articleClaims = claims.filter((claim) => claim.id.startsWith(`claim-${sourceId}-`));
+      return linkEvidence(
+        articleClaims,
+        articleClaims.map((claim) => ({
+          sourceId,
+          claimId: claim.id,
+          relation: "supports" as const,
+          evidenceText: claim.text,
+          confidence: summarized.confidence,
+        })),
+        1000,
+        new Set([sourceId]),
+      );
+    });
+    const freshness = evaluateFreshness(structuredSources, request.freshness ?? {});
+    const execution = tracker.complete(observedAt);
     const evidence = summarized.evidence.map((item) => ({
       ...item,
       sources: [item.source],
@@ -111,6 +155,13 @@ export class ObservationEngine {
       })),
       evidence,
       observed_at: observedAt.toISOString(),
+      schemaVersion: "1.1",
+      claims,
+      structuredSources,
+      structuredEvidence,
+      freshness,
+      execution,
+      context: request.context,
     };
 
     await this.deps.storage.saveObservation({
@@ -132,6 +183,8 @@ export class ObservationEngine {
     const url = request.url.trim();
     assertFetchableUrl(url);
 
+    const tracker = new ExecutionTracker();
+    tracker.recordFetchAttempt();
     const article = await this.fetchAndExtract(url);
 
     if (!article) {
@@ -149,6 +202,33 @@ export class ObservationEngine {
       sources: [item.source],
       confidence: summarized.confidence,
     }));
+    const structuredSources = [
+      {
+        id: "source-1",
+        title: article.title,
+        url,
+        domain: new URL(url).hostname,
+        sourceType: "unknown" as const,
+        retrievedAt: article.fetchedAt.toISOString(),
+        contentHash: article.contentHash,
+        fetchStatus: "success" as const,
+      },
+    ];
+    const claims = extractClaims([
+      { id: "source-1", title: article.title, url, content: article.content },
+    ]);
+    const structuredEvidence = linkEvidence(
+      claims,
+      claims.map((claim) => ({
+        sourceId: "source-1",
+        claimId: claim.id,
+        relation: "supports" as const,
+        evidenceText: claim.text,
+        confidence: summarized.confidence,
+      })),
+      1000,
+      new Set(["source-1"]),
+    );
 
     return {
       title: article.title,
@@ -166,6 +246,12 @@ export class ObservationEngine {
         extractor: "mozilla-readability",
         snippet: article.content.slice(0, 240),
       },
+      schemaVersion: "1.1",
+      claims,
+      structuredSources,
+      structuredEvidence,
+      freshness: evaluateFreshness(structuredSources, {}),
+      execution: tracker.complete(observedAt),
     };
   }
 
