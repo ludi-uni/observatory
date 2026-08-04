@@ -46,10 +46,14 @@ export function createApp(
         "Retry-After": String(Math.max(1, config.rateLimitWindowSec)),
       });
     }
-    if (
-      c.req.method !== "POST" ||
-      (!c.req.path.endsWith("/observe") && !c.req.path.endsWith("/observe-url"))
-    ) {
+    const observationPath =
+      c.req.path.endsWith("/observe") ||
+      c.req.path.endsWith("/observe-url") ||
+      c.req.path.endsWith("/observe-changes") ||
+      c.req.path.endsWith("/discover") ||
+      c.req.path.endsWith("/observations/search") ||
+      c.req.path.endsWith("/observation-jobs");
+    if (c.req.method !== "POST" || !observationPath) {
       return next();
     }
     return concurrencyLimiter.run(next);
