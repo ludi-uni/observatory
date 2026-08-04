@@ -19,22 +19,23 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 12: end-to-end compatibility and final verification — in progress.
+Task 12: end-to-end compatibility and final verification — completed.
 
 ## Commits
 
 - Design and implementation plan: `21a1ae7`.
-- Shared observation contracts: pending commit verification.
-- Profiles, context policy, fingerprints: pending commit verification.
-- Freshness, source policy, metadata, planner: pending commit verification.
-- Structured claims/evidence and partial execution diagnostics: pending commit verification.
-- Migration runner and storage model: pending commit verification.
-- Observe engine depth/budget/profile integration: pending commit verification.
-- Consensus, changes, novelty, and event clustering: pending commit verification.
-- Discovery and advanced observation search: pending commit verification.
-- PostgreSQL asynchronous jobs: pending commit verification.
-- MCP tools and transport compatibility: pending commit verification.
-- Compose, OCI, security, OpenAPI, and user documentation: pending commit verification.
+- Shared observation contracts: `7b37321`.
+- Profiles, context policy, fingerprints: `9b1b358`.
+- Freshness, source policy, metadata, planner: `725ee53`.
+- Structured claims/evidence and partial execution diagnostics: `9064b6c`.
+- Migration runner and storage model: `13d40e8`.
+- Observe engine depth/budget/profile integration: `9515417`.
+- Consensus, changes, novelty, and event clustering: `485cccf`.
+- Discovery and advanced observation search: `f280254`.
+- PostgreSQL asynchronous jobs: `dec6ce5`.
+- MCP tools and transport compatibility: `7a0b5a6`.
+- Compose, OCI, security, OpenAPI, and user documentation: `2582a27`.
+- Container runtime and observation rate/concurrency coverage: `7ee0f94`.
 
 ## Verification log
 
@@ -62,9 +63,16 @@ Task 12: end-to-end compatibility and final verification — in progress.
 - Task 10 MCP and root build passed; initial lint warning was fixed and final lint passed.
 - Task 11 docs/Compose/OpenAPI/security updates completed; Service tests 47 passed, root lint/build passed.
 - Docker compose config returned success with Docker config permission warnings.
+- Root verification: `pnpm install --frozen-lockfile`, `pnpm test` (25 files / 47 tests), `pnpm typecheck`, `pnpm lint`, and `pnpm build` passed.
+- Docker Compose service, MCP, PostgreSQL, SearXNG, and Valkey started healthy; Service/MCP health returned HTTP 200.
+- Bearer rejection returned HTTP 401; authenticated metadata observe, observe-url, recall, observe-changes, discover, and search returned responses.
+- Streamable HTTP MCP initialize/tools-list and stdio MCP initialize returned successfully.
+- An async job with a live search-provider failure transitioned to `failed` with safe `SEARCH_FAILED` output.
 
 ## Known risks
 
 - Existing schema is inline in `PostgresStorage` and duplicated in `deploy/init.sql`; migration consolidation must preserve old installations.
 - Existing MCP tests are sparse; stdio and Streamable HTTP need explicit integration coverage.
 - Docker/OCI verification may depend on local Docker availability.
+- Normalized claim/source/evidence tables are migrated for future query paths; current persistence keeps the complete compatibility payload in JSONB.
+- Job retention cleanup and richer semantic consensus remain operational follow-ups; current jobs support PostgreSQL lifecycle, stale recovery, cancellation best effort, and configurable retention metadata.
