@@ -146,4 +146,25 @@ describe("Observation API", () => {
     expect(body.summary).toContain("本文は取得していません");
     await engine.close();
   });
+
+  it("keeps a baseline observation available for claim-level changes", async () => {
+    const storage = new MemoryStorage();
+    await storage.init();
+    const engine = new ObservationEngine({
+      config,
+      storage,
+      searchProvider: new StubSearch(),
+      fetchProvider: new StubFetch(),
+      extractor: new ReadabilityExtractor(),
+      summarizer: new RuleBasedSummarizer(),
+    });
+    const first = await engine.observeTopic({ topic: "changes" });
+    const changes = await engine.observeChanges({ topic: "changes", baselineObservationId: first.observationId });
+    expect(changes.currentObservationId).not.toBe(first.observationId);
+    expect(changes.baselineObservationId).toBe(first.observationId);
+    await expect(engine.observeChanges({ topic: "changes", baselineObservationId: "missing" })).rejects.toThrow(
+      "BASELINE_NOT_FOUND",
+    );
+    await engine.close();
+  });
 });

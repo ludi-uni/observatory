@@ -77,8 +77,8 @@ export class PostgresStorage implements Storage {
     try {
       await client.query("BEGIN");
       await client.query(
-        `INSERT INTO observations (id, topic, query, summary, confidence, cache_hit, source_count, evidence, observed_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        `INSERT INTO observations (id, topic, query, summary, confidence, cache_hit, source_count, evidence, claims, structured_evidence, execution, context, observed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
         [
           observationId,
           input.topic,
@@ -88,6 +88,10 @@ export class PostgresStorage implements Storage {
           input.cacheHit,
           input.sourceCount,
           serializeJsonb(input.evidence),
+          serializeJsonb(input.claims ?? []),
+          serializeJsonb(input.structuredEvidence ?? []),
+          serializeJsonb(input.execution ?? null),
+          serializeJsonb(input.context ?? null),
           input.observedAt,
         ],
       );
@@ -131,9 +135,13 @@ export class PostgresStorage implements Storage {
       cache_hit: boolean;
       source_count: number;
       evidence: unknown;
+      claims: unknown;
+      structured_evidence: unknown;
+      execution: unknown;
+      context: unknown;
       observed_at: Date;
     }>(
-      `SELECT id, topic, query, summary, confidence, cache_hit, source_count, evidence, observed_at
+      `SELECT id, topic, query, summary, confidence, cache_hit, source_count, evidence, claims, structured_evidence, execution, context, observed_at
        FROM observations WHERE lower(topic) = lower($1)
        ORDER BY observed_at DESC, id DESC LIMIT 1`,
       [topic.trim()],
@@ -149,6 +157,10 @@ export class PostgresStorage implements Storage {
       cacheHit: row.cache_hit,
       sourceCount: row.source_count,
       evidence: (row.evidence as StoredObservation["evidence"]) ?? [],
+      claims: (row.claims as StoredObservation["claims"]) ?? [],
+      structuredEvidence: (row.structured_evidence as StoredObservation["structuredEvidence"]) ?? [],
+      execution: (row.execution as StoredObservation["execution"]) ?? undefined,
+      context: (row.context as StoredObservation["context"]) ?? undefined,
       observedAt: row.observed_at,
       sources: [],
     };
@@ -164,9 +176,13 @@ export class PostgresStorage implements Storage {
       cache_hit: boolean;
       source_count: number;
       evidence: unknown;
+      claims: unknown;
+      structured_evidence: unknown;
+      execution: unknown;
+      context: unknown;
       observed_at: Date;
     }>(
-      `SELECT id, topic, query, summary, confidence, cache_hit, source_count, evidence, observed_at
+      `SELECT id, topic, query, summary, confidence, cache_hit, source_count, evidence, claims, structured_evidence, execution, context, observed_at
        FROM observations WHERE id = $1`,
       [id],
     );
@@ -181,6 +197,10 @@ export class PostgresStorage implements Storage {
       cacheHit: row.cache_hit,
       sourceCount: row.source_count,
       evidence: (row.evidence as StoredObservation["evidence"]) ?? [],
+      claims: (row.claims as StoredObservation["claims"]) ?? [],
+      structuredEvidence: (row.structured_evidence as StoredObservation["structuredEvidence"]) ?? [],
+      execution: (row.execution as StoredObservation["execution"]) ?? undefined,
+      context: (row.context as StoredObservation["context"]) ?? undefined,
       observedAt: row.observed_at,
       sources: [],
     };

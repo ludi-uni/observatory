@@ -1,6 +1,8 @@
 import type {
   ObserveRequest,
   ObserveResponse,
+  ObserveChangesRequest,
+  ObservationChangesResult,
   ObserveUrlRequest,
   ObserveUrlResponse,
   RecallObservationResponse,
@@ -12,6 +14,7 @@ import { extractClaims, linkEvidence } from "./observation/claims.js";
 import { ExecutionTracker } from "./observation/execution.js";
 import { evaluateFreshness } from "./observation/freshness.js";
 import { createObservationPlan } from "./observation/planner.js";
+import { compareClaims } from "./observation/changes.js";
 import { filterSourceCandidate } from "./observation/source-policy.js";
 import { assertSafeObservationContext } from "./security/context-policy.js";
 import { ProfileRegistry, mergeObservationOptions } from "./profile/registry.js";
@@ -330,6 +333,27 @@ export class ObservationEngine {
   async recallObservation(topic: string): Promise<RecallObservationResponse> {
     const history = await this.deps.storage.recallObservations(topic);
     return { history };
+  }
+
+  async observeChanges(request: ObserveChangesRequest): Promise<ObservationChangesResult> {
+    const baseline = request.baselineObservationId
+      ? await this.deps.storage.getObservation?.(request.baselineObservationId)
+      : request.baseline === "latest"
+        ? await this.deps.storage.findLatestObservation?.(request.topic)
+        : null;
+    if (!baseline) throw new ObservationError("BASELINE_NOT_FOUND");
+    const current = await this.observeTopic(request);
+    if (!current.observationId) throw new ObservationError("STORE_FAILED");
+    const comparison = compareClaims(
+      baseline.claims ?? [],
+      current.claims ?? [],
+      current.execution?.status ?? "complete",
+    );
+    return {
+      ...comparison,
+      baselineObservationId: baseline.id,
+      currentObservationId: current.observationId,
+    };
   }
 
   async close(): Promise<void> {

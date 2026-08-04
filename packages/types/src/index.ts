@@ -213,6 +213,17 @@ export interface ConsensusResult {
   }>;
 }
 
+export interface EventCluster {
+  id: string;
+  title: string;
+  normalizedTopic: string;
+  sourceIds: string[];
+  claimIds: string[];
+  firstSeenAt: string;
+  lastSeenAt: string;
+  centroidFingerprint?: string;
+}
+
 export interface Source {
   title: string;
   url: string;

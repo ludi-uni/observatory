@@ -19,7 +19,7 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 7: consensus, change detection, novelty, and event clustering — in progress.
+Task 8: discovery and advanced observation search — in progress.
 
 ## Commits
 
@@ -30,6 +30,7 @@ Task 7: consensus, change detection, novelty, and event clustering — in progre
 - Structured claims/evidence and partial execution diagnostics: pending commit verification.
 - Migration runner and storage model: pending commit verification.
 - Observe engine depth/budget/profile integration: pending commit verification.
+- Consensus, changes, novelty, and event clustering: pending commit verification.
 
 ## Verification log
 
@@ -48,6 +49,8 @@ Task 7: consensus, change detection, novelty, and event clustering — in progre
 - Task 5 focused tests: 5 passed; full Service tests: 34 passed; typecheck/build passed.
 - Task 6 red test confirmed metadata depth must skip fetch.
 - Task 6 app tests: 3 passed; full Service tests: 35 passed; typecheck/build passed.
+- Task 7 red tests confirmed missing change, novelty, clustering, and consensus modules.
+- Task 7 focused tests: 5 passed; app tests: 4 passed; full Service tests: 41 passed; typecheck passed.
 
 ## Known risks
 
