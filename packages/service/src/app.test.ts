@@ -112,4 +112,38 @@ describe("Observation API", () => {
 
     await engine.close();
   });
+
+  it("supports metadata depth without fetching page content", async () => {
+    const storage = new MemoryStorage();
+    await storage.init();
+    let fetchCalled = false;
+    const fetchProvider: FetchProvider = {
+      async fetch(url: string): Promise<FetchedPage> {
+        fetchCalled = true;
+        return { url, title: "unexpected", html: "<article>unexpected</article>" };
+      },
+      async close(): Promise<void> {},
+    };
+    const engine = new ObservationEngine({
+      config,
+      storage,
+      searchProvider: new StubSearch(),
+      fetchProvider,
+      extractor: new ReadabilityExtractor(),
+      summarizer: new RuleBasedSummarizer(),
+    });
+    const app = createApp(config, engine);
+    const response = await app.request("/v1/observe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic: "metadata", depth: "metadata" }),
+    });
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(fetchCalled).toBe(false);
+    expect(body.execution.status).toBe("complete");
+    expect(body.structuredSources[0].fetchStatus).toBe("skipped");
+    expect(body.summary).toContain("本文は取得していません");
+    await engine.close();
+  });
 });

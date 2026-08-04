@@ -11,6 +11,10 @@ import { ObservationError } from "./errors.js";
 import { extractClaims, linkEvidence } from "./observation/claims.js";
 import { ExecutionTracker } from "./observation/execution.js";
 import { evaluateFreshness } from "./observation/freshness.js";
+import { createObservationPlan } from "./observation/planner.js";
+import { filterSourceCandidate } from "./observation/source-policy.js";
+import { assertSafeObservationContext } from "./security/context-policy.js";
+import { ProfileRegistry, mergeObservationOptions } from "./profile/registry.js";
 import type { FetchProvider } from "./providers/fetch/types.js";
 import type { SearchProvider } from "./providers/search/types.js";
 import { assertFetchableUrl } from "./security/url-policy.js";
@@ -26,6 +30,7 @@ export interface ObservationEngineDeps {
   fetchProvider: FetchProvider;
   extractor: ContentExtractor;
   summarizer: Summarizer;
+  profileRegistry?: ProfileRegistry;
 }
 
 interface FetchedArticle {
@@ -46,16 +51,79 @@ export class ObservationEngine {
     }
 
     const tracker = new ExecutionTracker();
+    assertSafeObservationContext(request.context);
+    const profile = this.deps.profileRegistry?.resolve(request.profile ?? this.deps.config.defaultProfile)
+      ?? new ProfileRegistry().resolve("default");
+    const options = mergeObservationOptions(profile, request);
+    const plan = createObservationPlan({
+      depth: options.depth,
+      budget: options.budget,
+      shallowPlaywrightFallback: this.deps.config.shallowPlaywrightFallback,
+    });
     const searchResults = await this.deps.searchProvider.search(
       topic,
-      this.deps.config.searchResultLimit,
+      Math.min(this.deps.config.searchResultLimit, plan.maxSources),
     );
     tracker.recordSearch(searchResults.length);
 
-    const articles: StoredSource[] = [];
-    const attemptedCount = searchResults.length;
+    const policyResults = searchResults
+      .map((result) => ({ result, decision: filterSourceCandidate(result.url, options.sourcePolicy) }))
+      .filter(({ decision }) => decision.allowed);
 
-    await runWithConcurrency(searchResults, this.deps.config.fetchConcurrency, async (result) => {
+    if (plan.depth === "metadata") {
+      const observedAt = new Date();
+      const structuredSources = policyResults.map(({ result }, index) => ({
+        id: `source-${index + 1}`,
+        title: result.title,
+        url: result.url,
+        domain: new URL(result.url).hostname,
+        sourceType: filterSourceCandidate(result.url, options.sourcePolicy).classification.sourceType,
+        sourceTypeReason: filterSourceCandidate(result.url, options.sourcePolicy).classification.reason,
+        retrievedAt: observedAt.toISOString(),
+        fetchStatus: "skipped" as const,
+      }));
+      const response: ObserveResponse = {
+        topic,
+        query: topic,
+        summary: `「${topic}」の検索結果メタデータのみを観測しました。本文は取得していません。`,
+        confidence: 0.2,
+        cache_hit: false,
+        source_count: structuredSources.length,
+        sources: policyResults.map(({ result }) => ({ title: result.title, url: result.url, snippet: result.snippet })),
+        evidence: [],
+        observed_at: observedAt.toISOString(),
+        schemaVersion: "1.1",
+        claims: [],
+        structuredSources,
+        structuredEvidence: [],
+        freshness: evaluateFreshness(structuredSources, options.freshness, observedAt),
+        execution: tracker.complete(observedAt),
+        context: request.context,
+      };
+      response.observationId = await this.deps.storage.saveObservation({
+        topic,
+        query: topic,
+        summary: response.summary,
+        confidence: response.confidence,
+        cacheHit: response.cache_hit,
+        sourceCount: response.source_count,
+        evidence: response.evidence,
+        observedAt,
+        sources: [],
+        claims: response.claims,
+        structuredEvidence: response.structuredEvidence,
+        execution: response.execution,
+        context: request.context,
+      });
+      return response;
+    }
+
+    const articles: StoredSource[] = [];
+    const fetchResults = policyResults.slice(0, plan.maxFetches);
+    if (fetchResults.length < policyResults.length) tracker.markBudgetExceeded();
+    const attemptedCount = fetchResults.length;
+
+    await runWithConcurrency(fetchResults, this.deps.config.fetchConcurrency, async ({ result }) => {
       try {
         assertFetchableUrl(result.url);
         tracker.recordFetchAttempt();
@@ -164,7 +232,7 @@ export class ObservationEngine {
       context: request.context,
     };
 
-    await this.deps.storage.saveObservation({
+    response.observationId = await this.deps.storage.saveObservation({
       topic,
       query: topic,
       summary: response.summary,
@@ -174,6 +242,10 @@ export class ObservationEngine {
       evidence: response.evidence,
       observedAt,
       sources: articles,
+      claims: response.claims,
+      structuredEvidence: response.structuredEvidence,
+      execution: response.execution,
+      context: request.context,
     });
 
     return response;

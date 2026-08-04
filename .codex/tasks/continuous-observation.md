@@ -19,7 +19,7 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 6: observe engine depth/budget/profile integration — in progress.
+Task 7: consensus, change detection, novelty, and event clustering — in progress.
 
 ## Commits
 
@@ -29,6 +29,7 @@ Task 6: observe engine depth/budget/profile integration — in progress.
 - Freshness, source policy, metadata, planner: pending commit verification.
 - Structured claims/evidence and partial execution diagnostics: pending commit verification.
 - Migration runner and storage model: pending commit verification.
+- Observe engine depth/budget/profile integration: pending commit verification.
 
 ## Verification log
 
@@ -45,6 +46,8 @@ Task 6: observe engine depth/budget/profile integration — in progress.
 - Task 4 focused tests: 3 passed; full Service tests: 31 passed; types/service typecheck and builds passed.
 - Task 5 red tests confirmed missing migration runner and MemoryStorage observation IDs.
 - Task 5 focused tests: 5 passed; full Service tests: 34 passed; typecheck/build passed.
+- Task 6 red test confirmed metadata depth must skip fetch.
+- Task 6 app tests: 3 passed; full Service tests: 35 passed; typecheck/build passed.
 
 ## Known risks
 

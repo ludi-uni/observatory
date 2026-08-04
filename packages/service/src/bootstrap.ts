@@ -10,11 +10,13 @@ import { RuleBasedSummarizer } from "./summarizer/rule-based.js";
 import { MemoryStorage } from "./storage/memory.js";
 import { PostgresStorage } from "./storage/postgres.js";
 import type { Storage } from "./storage/types.js";
+import { ProfileRegistry } from "./profile/registry.js";
 
 export async function createObservationEngine(config: ServiceConfig): Promise<ObservationEngine> {
   const storage = await createStorage(config);
   const searchProvider = createSearchProvider(config);
   const fetchProvider = createFetchProvider(config);
+  const profileRegistry = await ProfileRegistry.fromFile(config.profilesPath);
 
   return new ObservationEngine({
     config,
@@ -23,6 +25,7 @@ export async function createObservationEngine(config: ServiceConfig): Promise<Ob
     fetchProvider,
     extractor: new ReadabilityExtractor(),
     summarizer: new RuleBasedSummarizer(),
+    profileRegistry,
   });
 }
 

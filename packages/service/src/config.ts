@@ -14,6 +14,7 @@ export interface ServiceConfig {
   maxConcurrentObservations: number;
   defaultProfile: string;
   profilesPath: string;
+  shallowPlaywrightFallback?: boolean;
 }
 
 export function loadConfig(): ServiceConfig {
@@ -37,6 +38,7 @@ export function loadConfig(): ServiceConfig {
   const defaultProfile = process.env.OBSERVATORY_DEFAULT_PROFILE ?? "default";
   const profilesPath =
     process.env.OBSERVATORY_PROFILES_PATH ?? "config/observation-profiles.json";
+  const shallowPlaywrightFallback = process.env.OBSERVATORY_PLAYWRIGHT_FALLBACK === "true";
 
   return {
     port,
@@ -54,5 +56,6 @@ export function loadConfig(): ServiceConfig {
     maxConcurrentObservations,
     defaultProfile,
     profilesPath,
+    shallowPlaywrightFallback,
   };
 }
