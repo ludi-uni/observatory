@@ -10,6 +10,11 @@ import {
   ObservationServiceClient,
 } from "./client/observation-service.js";
 import { loadConfig } from "./config.js";
+import {
+  discoverSchema,
+  observeChangesSchema,
+  searchObservationsSchema,
+} from "./schemas.js";
 
 export function createServer(client: ObservationServiceClient): McpServer {
   const server = new McpServer({
@@ -42,6 +47,63 @@ export function createServer(client: ObservationServiceClient): McpServer {
         };
       }
     },
+  );
+
+  server.registerTool(
+    "observe_changes",
+    {
+      description: "前回の観測と現在の観測をClaim単位で比較し、追加・削除・変更を返す",
+      inputSchema: observeChangesSchema,
+    },
+    async (input) => executeTool("observe_changes", () => client.observeChanges(input)),
+  );
+
+  server.registerTool(
+    "discover",
+    {
+      description: "指定されたseedから新しいトピック候補を検索・クラスタリングする。最終的な興味判断は行わない",
+      inputSchema: discoverSchema,
+    },
+    async (input) => executeTool("discover", () => client.discover(input)),
+  );
+
+  server.registerTool(
+    "search_observations",
+    {
+      description: "過去の観測履歴を条件・日時・context・source domainで検索する",
+      inputSchema: searchObservationsSchema,
+    },
+    async (input) => executeTool("search_observations", () => client.searchObservations(input)),
+  );
+
+  server.registerTool(
+    "start_observation_job",
+    {
+      description: "深い観測・discoverを非同期jobとして開始する。同期toolも引き続き利用可能",
+      inputSchema: {
+        requestType: z.enum(["observe", "observe_changes", "discover"]),
+        request: z.record(z.unknown()),
+      },
+    },
+    async ({ requestType, request }) => executeTool("start_observation_job", () => client.startObservationJob(requestType, request)),
+  );
+
+  server.registerTool(
+    "get_observation_job",
+    {
+      description: "非同期観測jobの状態・進捗・完了結果を取得する",
+      inputSchema: { id: z.string().min(1) },
+    },
+    async ({ id }) => executeTool("get_observation_job", () => client.getObservationJob(id)),
+  );
+
+  server.registerTool(
+    "cancel_observation_job",
+    {
+      description: "非同期観測jobをbest effortでキャンセルする",
+      inputSchema: { id: z.string().min(1) },
+    },
+    async ({ id }) => executeTool("cancel_observation_job", () => client.cancelObservationJob(id)),
   );
 
   server.registerTool(
@@ -99,6 +161,17 @@ export function createServer(client: ObservationServiceClient): McpServer {
   );
 
   return server;
+}
+
+async function executeTool<T>(name: string, operation: () => Promise<T>) {
+  try {
+    const result = await operation();
+    return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
+  } catch (error) {
+    const code = error instanceof McpServiceError ? error.code : "OBSERVATION_FAILED";
+    if (!(error instanceof McpServiceError)) console.error(`${name} failed:`, error);
+    return { content: [{ type: "text" as const, text: formatMcpError(code) }], isError: true };
+  }
 }
 
 type HttpSession = {

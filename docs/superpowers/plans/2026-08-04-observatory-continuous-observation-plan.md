@@ -22,11 +22,13 @@
 ### Task 1: Repository task state and shared observation contracts
 
 **Files:**
+
 - Create: `.codex/tasks/continuous-observation.md`
 - Modify: `packages/types/src/index.ts`
 - Test: `packages/types/src/index.test.ts`
 
 **Interfaces:**
+
 - Produces `ObservationIntent`, `ObservationDepth`, `ObservationBudget`, `ObservationProfile`, `SourcePolicy`, `FreshnessRequest`, `ObservationContext`, `SeenContext`, `ObservationClaim`, `ObservationSource`, `ObservationEvidence`, `ObservationDiagnostic`, `ObservationExecution`, `FreshnessResult`, `NoveltyResult`, `ConsensusResult`, `ObserveChangesRequest`, `DiscoverRequest`, `ObservationSearchRequest`, `ObservationJob`, and `DollObservationEnvelope`.
 - Keeps legacy `ObserveRequest`, `ObserveResponse`, `Evidence`, `Source`, and error unions assignable for callers that only send `topic`.
 
@@ -39,6 +41,7 @@
 ### Task 2: Configuration, profiles, context safety, and URL/fingerprint utilities
 
 **Files:**
+
 - Create: `packages/service/src/profile/types.ts`
 - Create: `packages/service/src/profile/registry.ts`
 - Create: `packages/service/src/profile/defaults.ts`
@@ -51,6 +54,7 @@
 - Test: `packages/service/src/security/context-policy.test.ts`
 
 **Interfaces:**
+
 - `ProfileRegistry.load(path): Promise<void>` and `resolve(name): ObservationProfile`.
 - `mergeObservationOptions(profile, request): ResolvedObservationOptions`.
 - `normalizeUrl(url): string`, `normalizeTopic(topic): string`, `fingerprintClaim(text): string`, `fingerprintTopic(topic): string`.
@@ -66,6 +70,7 @@
 ### Task 3: Freshness, source policy, metadata, and provider planning
 
 **Files:**
+
 - Create: `packages/service/src/observation/source-policy.ts`
 - Create: `packages/service/src/observation/freshness.ts`
 - Create: `packages/service/src/observation/metadata.ts`
@@ -79,6 +84,7 @@
 - Test: `packages/service/src/observation/planner.test.ts`
 
 **Interfaces:**
+
 - `classifySource(url, metadata): SourceClassification`.
 - `filterSourceCandidate(candidate, policy): PolicyDecision`.
 - `extractPublicationMetadata(html, retrievedAt): PublicationMetadata`.
@@ -96,6 +102,7 @@
 ### Task 4: Structured claims/evidence and partial execution diagnostics
 
 **Files:**
+
 - Create: `packages/service/src/observation/claims.ts`
 - Create: `packages/service/src/observation/diagnostics.ts`
 - Create: `packages/service/src/observation/execution.ts`
@@ -107,6 +114,7 @@
 - Modify: `packages/service/src/app.test.ts`
 
 **Interfaces:**
+
 - `extractClaims(articles): ObservationClaim[]`.
 - `linkEvidence(claims, sources, maxChars): ObservationEvidence[]`.
 - `toLegacyEvidence(evidence, sources): Evidence[]`.
@@ -122,6 +130,7 @@
 ### Task 5: Migration runner and storage model
 
 **Files:**
+
 - Create: `packages/service/src/storage/migrations/001_continuous_observation.sql`
 - Create: `packages/service/src/storage/migrations.ts`
 - Modify: `packages/service/src/storage/types.ts`
@@ -133,6 +142,7 @@
 - Modify: `packages/service/src/storage/postgres.test.ts`
 
 **Interfaces:**
+
 - `Storage.saveObservation(input): Promise<StoredObservation>` returns an observation ID.
 - `Storage.getObservation(id)`, `findLatestObservation(topic)`, `searchObservations(request)`, `saveDiff(diff)`, and context-aware recall methods.
 - `runMigrations(pool): Promise<void>` uses the same migration SQL for local and OCI.
@@ -147,6 +157,7 @@
 ### Task 6: Observe engine depth/budget/profile integration
 
 **Files:**
+
 - Modify: `packages/service/src/engine.ts`
 - Modify: `packages/service/src/bootstrap.ts`
 - Modify: `packages/service/src/app.ts`
@@ -155,6 +166,7 @@
 - Modify: `packages/service/src/app.test.ts`
 
 **Interfaces:**
+
 - `ObservationEngine.observeTopic(request): Promise<ObserveResponse>` accepts legacy and extended requests.
 - `ObservationEngine.observeUrl(request): Promise<ObserveUrlResponse>` keeps legacy URL behavior and returns structured metadata.
 - `ObservationEngine.recallObservation(topic)` remains unchanged at the API boundary.
@@ -169,6 +181,7 @@
 ### Task 7: Consensus, change detection, novelty, and event clustering
 
 **Files:**
+
 - Create: `packages/service/src/observation/consensus.ts`
 - Create: `packages/service/src/observation/changes.ts`
 - Create: `packages/service/src/observation/novelty.ts`
@@ -180,6 +193,7 @@
 - Test: `packages/service/src/observation/clustering.test.ts`
 
 **Interfaces:**
+
 - `compareClaims(before, after, executionStatus): ObservationChangesResult`.
 - `calculateNovelty(current, seen, history): NoveltyResult`.
 - `clusterEvents(items, window): EventCluster[]`.
@@ -196,6 +210,7 @@
 ### Task 8: Discovery and advanced observation search
 
 **Files:**
+
 - Create: `packages/service/src/discovery/ranker.ts`
 - Create: `packages/service/src/discovery/service.ts`
 - Modify: `packages/service/src/storage/types.ts`
@@ -207,6 +222,7 @@
 - Test: `packages/service/src/observation-search.test.ts`
 
 **Interfaces:**
+
 - `ObservationEngine.discover(request): Promise<DiscoverResult>`.
 - `ObservationEngine.searchObservations(request): Promise<ObservationSearchResult>`.
 - `DiscoveryRanker.rank(candidate, seen): DiscoveryCandidate`.
@@ -221,6 +237,7 @@
 ### Task 9: PostgreSQL asynchronous jobs
 
 **Files:**
+
 - Create: `packages/service/src/jobs/types.ts`
 - Create: `packages/service/src/jobs/store.ts`
 - Create: `packages/service/src/jobs/worker.ts`
@@ -233,6 +250,7 @@
 - Test: `packages/service/src/jobs/api.test.ts`
 
 **Interfaces:**
+
 - `JobStore.enqueue`, `get`, `claimNext`, `updateProgress`, `complete`, `fail`, `cancel`, `recoverStale`.
 - `ObservationJobWorker.start()` and `stop()`.
 - `POST /v1/observation-jobs`, `GET /v1/observation-jobs/:id`, `GET /v1/observation-jobs/:id/result`, `DELETE /v1/observation-jobs/:id`.
@@ -247,6 +265,7 @@
 ### Task 10: MCP tools and transport compatibility
 
 **Files:**
+
 - Modify: `packages/mcp-server/src/client/observation-service.ts`
 - Modify: `packages/mcp-server/src/index.ts`
 - Modify: `packages/mcp-server/src/config.ts`
@@ -255,6 +274,7 @@
 - Test: `packages/mcp-server/src/client/observation-service.test.ts`
 
 **Interfaces:**
+
 - Add client methods for `observeChanges`, `discover`, `searchObservations`, `startObservationJob`, `getObservationJob`, and `cancelObservationJob`.
 - Register exactly `observe`, `observe_url`, `recall_observation`, `observe_changes`, `discover`, `search_observations`, `start_observation_job`, `get_observation_job`, `cancel_observation_job`.
 
@@ -267,6 +287,7 @@
 ### Task 11: Compose, OCI, security, OpenAPI, and user documentation
 
 **Files:**
+
 - Modify: `.env.example`
 - Modify: `.env.oci.example`
 - Modify: `docker-compose.yml`
@@ -291,6 +312,7 @@
 ### Task 12: End-to-end compatibility and final verification
 
 **Files:**
+
 - Modify/create: `packages/service/src/e2e-compatibility.test.ts`
 - Modify/create: `packages/mcp-server/src/e2e-transport.test.ts`
 - Modify: `.codex/tasks/continuous-observation.md`

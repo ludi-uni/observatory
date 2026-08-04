@@ -169,4 +169,3 @@ discover(profile=doll_daily_interest)
 ```
 
 ObservatoryはDOLLへ安定したschemaVersion、execution.status、freshness.status、consensus.status、novelty、correlationIdを返すが、関心・感情・記憶更新は行わない。
-

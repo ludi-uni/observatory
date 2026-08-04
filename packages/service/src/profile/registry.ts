@@ -79,7 +79,7 @@ function validateConfig(config: ProfileConfigFile): void {
     if (profile.depth && !depths.has(profile.depth)) throw new ObservationError("INVALID_PROFILE");
     validateNonNegative(profile.cacheTtlSeconds);
     validateBudget(profile.budget);
-    if (profile.languages && profile.languages.some((language) => !language.trim())) {
+    if (profile.languages?.some((language) => !language.trim())) {
       throw new ObservationError("INVALID_PROFILE");
     }
   }

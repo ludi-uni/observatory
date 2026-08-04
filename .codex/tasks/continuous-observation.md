@@ -19,7 +19,7 @@ Extend Observatory into a continuously usable, evidence-backed observation layer
 
 ## Current phase
 
-Task 10: MCP tools and transport compatibility — in progress.
+Task 11: Compose, OCI, security, OpenAPI, and user documentation — in progress.
 
 ## Commits
 
@@ -33,6 +33,7 @@ Task 10: MCP tools and transport compatibility — in progress.
 - Consensus, changes, novelty, and event clustering: pending commit verification.
 - Discovery and advanced observation search: pending commit verification.
 - PostgreSQL asynchronous jobs: pending commit verification.
+- MCP tools and transport compatibility: pending commit verification.
 
 ## Verification log
 
@@ -57,6 +58,7 @@ Task 10: MCP tools and transport compatibility — in progress.
 - Task 8 focused tests: 3 passed; full Service tests: 44 passed; types/service typecheck passed.
 - Task 9 red tests confirmed missing job lifecycle/store/worker behavior.
 - Task 9 focused tests: 2 passed; app tests: 5 passed; full Service tests: 47 passed; typecheck/build passed.
+- Task 10 MCP and root build passed; initial lint warning was fixed and final lint passed.
 
 ## Known risks
 

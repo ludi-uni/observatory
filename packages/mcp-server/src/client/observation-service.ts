@@ -8,6 +8,13 @@ import {
   type ObserveUrlRequest,
   type ObserveUrlResponse,
   type RecallObservationResponse,
+  type ObserveChangesRequest,
+  type ObservationChangesResult,
+  type DiscoverRequest,
+  type DiscoverResult,
+  type ObservationSearchRequest,
+  type ObservationSearchResult,
+  type ObservationJob,
 } from "@observatory/types";
 import type { McpConfig } from "../config.js";
 
@@ -82,6 +89,42 @@ export class ObservationServiceClient {
   recallObservation(topic: string): Promise<RecallObservationResponse> {
     const query = new URLSearchParams({ topic });
     return this.request<RecallObservationResponse>(`/v1/observation?${query}`);
+  }
+
+  observeChanges(request: ObserveChangesRequest): Promise<ObservationChangesResult> {
+    return this.request<ObservationChangesResult>("/v1/observe-changes", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  }
+
+  discover(request: DiscoverRequest): Promise<DiscoverResult> {
+    return this.request<DiscoverResult>("/v1/discover", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  }
+
+  searchObservations(request: ObservationSearchRequest): Promise<ObservationSearchResult> {
+    return this.request<ObservationSearchResult>("/v1/observations/search", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  }
+
+  startObservationJob(requestType: "observe" | "observe_changes" | "discover", request: unknown): Promise<ObservationJob> {
+    return this.request<ObservationJob>("/v1/observation-jobs", {
+      method: "POST",
+      body: JSON.stringify({ requestType, request }),
+    });
+  }
+
+  getObservationJob(id: string): Promise<ObservationJob & { result?: unknown }> {
+    return this.request<ObservationJob & { result?: unknown }>(`/v1/observation-jobs/${encodeURIComponent(id)}`);
+  }
+
+  cancelObservationJob(id: string): Promise<{ status: string; id: string }> {
+    return this.request<{ status: string; id: string }>(`/v1/observation-jobs/${encodeURIComponent(id)}`, { method: "DELETE" });
   }
 }
 
