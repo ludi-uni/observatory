@@ -8,6 +8,9 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    env:
+      API_KEY: ci-only-api-key
+      POSTGRES_PASSWORD: ci-only-postgres-password
     steps:
       - uses: actions/checkout@v4
 
